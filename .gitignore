@@ -1,0 +1,45 @@
+# ===================== 本地配置 / 密钥（不要提交） =====================
+config.ini
+
+# ===================== Python =====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+*.log
+logs/
+
+# ===================== IDE / 虚拟环境 =====================
+.idea/
+.vscode/
+venv/
+.venv/
+
+# ===================== 模型权重（体积大，不入库；目录用 .gitkeep 保留） =====================
+rag_qa/models/**
+!rag_qa/models/**/
+!rag_qa/models/**/.gitkeep
+
+# ===================== 微调分类模型与训练产物（本地生成，体积大） =====================
+rag_qa/core/bert_query_classifier/
+rag_qa/core/bert_results/
+rag_qa/core/bert_logs/
+rag_qa/core/tmp_trainer/
+
+# ===================== 通用大文件兜底 =====================
+*.bin
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.ckpt
+*.h5
+*.msgpack
+*.whl
+*.tar.gz
+*.zip
+
+# ===================== 临时文件 =====================
+_meta_tmp/
