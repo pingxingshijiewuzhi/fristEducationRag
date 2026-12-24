@@ -1,30 +1,16 @@
 # retrieval/bm25_search.py
 # 导入 BM25 算法
 import os.path
-import sys
 
 from rank_bm25 import BM25Okapi
 # 导入数值计算库
 import numpy as np
 
-# 添加环境变量
-dirname = os.path.dirname(__file__)
-if dirname not in sys.path:
-    print(f'bm25_search初始目录{dirname}')
-    sys.path.append(dirname)
-dirname_father= os.path.dirname(dirname)
-if dirname_father not in sys.path:
-    print(f'bm25_search父目录{dirname_father}')
-    sys.path.append(dirname_father)
-path_dirname = os.path.dirname(dirname_father)
-if path_dirname not in sys.path:
-    print(f'bm25_search祖父目录{path_dirname}')
-    sys.path.append(path_dirname)
 
 # 导入日志
 from base import logger
 # 导入文本预处理
-from utils.preprocess import preprocess_text
+from mysql_qa.utils.preprocess import preprocess_text
 
 class BM25Search:
     def __init__(self, redis_client, mysql_client):
@@ -134,7 +120,10 @@ class BM25Search:
             # 获取答案:mysql
             answer = self.mysql_client.fetch_answer(original_question)
 
-            # 从sql查出来的都,不是高频的都是加了answer
+            # 数据被删除或答案为空时，回退到 RAG，不缓存空答案。
+            if not answer:
+                return None, True
+
             # 缓存答案 key: answer:{query}
             self.redis_client.set_data(f"answer:{query}", answer)
             # 记录搜索成功
@@ -151,8 +140,8 @@ class BM25Search:
 
 if __name__ == "__main__":
     # 导入redis和mysql客户端
-    from cache.RedisClient import RedisClient
-    from db.MySQLClient import MySQLClient
+    from mysql_qa.cache.RedisClient import RedisClient
+    from mysql_qa.db.MySQLClient import MySQLClient
     redis_client = RedisClient()
     mysql_client = MySQLClient()
     bm25_search = BM25Search(redis_client, mysql_client)

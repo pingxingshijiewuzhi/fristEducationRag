@@ -1,25 +1,17 @@
 # -*-coding:utf-8-*-
 import os
-import sys
 # 获取当前文件所在目录的绝对路径
-rag_qa_path  = os.path.dirname(os.path.abspath(__file__))
-# print(f'current_dir--》{rag_qa_path }')
-sys.path.insert(0, rag_qa_path)
-core_path = os.path.join(rag_qa_path, 'core')
-sys.path.insert(0, core_path)
-# 获取根目录文件所在的绝对位置
-project_root = os.path.dirname(rag_qa_path)
-sys.path.insert(0, project_root)
+from project_paths import DATA_DIR
 
 from base import Config, logger
-from core.document_processor import process_documents # 导入处理文档的函数
-from core.vector_store import VectorStore
-from core.rag_system import RAGSystem
+from rag_qa.core.document_processor import process_documents # 导入处理文档的函数
+from rag_qa.core.vector_store import VectorStore
+from rag_qa.core.rag_system import RAGSystem
 from openai import OpenAI # 使用 OpenAI 接口
 
 conf = Config()
 
-def main(query_mode=True, directory_path="data"):
+def main(query_mode=True, directory_path=DATA_DIR):
 
     #   初始化 DashScope API 客户端 (通过 OpenAI 接口)
     #   确保环境变量 DASHSCOPE_API_KEY 和 DASHSCOPE_BASE_URL 已设置
@@ -159,5 +151,5 @@ def main(query_mode=True, directory_path="data"):
 
 if __name__ == '__main__':
 
-    # main(query_mode=False, directory_path=r"D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\test_data")
-    main(query_mode=True, directory_path=r"D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\test_data")
+    # main(query_mode=False, directory_path=str(DATA_DIR / 'test_data'))
+    main(query_mode=True, directory_path=str(DATA_DIR / 'test_data'))

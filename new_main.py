@@ -2,7 +2,8 @@
 # 导入 MySQL 和 Redis 客户端，管理数据库和缓存
 from mysql_qa import MySQLClient, RedisClient, BM25Search
 # 导入 RAG 系统组件，用于知识库检索和答案生成
-from rag_qa import VectorStore, RAGSystem
+from rag_qa import VectorStore
+from rag_qa.core.rag_system_new import RAGSystem
 # 导入配置和日志工具，用于系统配置和日志记录
 from base import logger, Config
 # 导入 OpenAI 客户端，用于调用 DashScope API
@@ -12,7 +13,8 @@ import time
 # 导入 UUID 库，生成唯一会话 ID
 import uuid
 # 导入 pymysql 错误处理，用于数据库操作的异常捕获
-import pymysql
+from mysql_qa.history.repository import MySQLHistoryRepository
+from mysql_qa.history.service import HistoryService, RedisHistoryCache
 class IntegratedQASystem:
     def __init__(self):
         # 初始化日志工具，用于记录系统运行信息
@@ -41,31 +43,18 @@ class IntegratedQASystem:
         # 初始化 RAG 系统，传入向量存储和 DashScope API 调用函数(流式输出)
         self.rag_system = RAGSystem(self.vector_store, self.call_dashscope)
         # 初始化对话历史表，用于存储会话记录
+        self.history_repository = MySQLHistoryRepository(self.mysql_client)
         self.init_conversation_table()
+        self.history_service = HistoryService(
+            self.history_repository, RedisHistoryCache(self.redis_client.client),
+            ttl=self.config.HISTORY_CACHE_TTL,
+            wait_seconds=self.config.HISTORY_WAIT_SECONDS,
+            lease_seconds=self.config.HISTORY_LOCK_SECONDS,
+            max_db_operations=self.config.MYSQL_POOL_SIZE,
+        )
 
     def init_conversation_table(self):
-        """初始化MySQL中的conversations表，用于存储对话历史"""
-        try:
-            # 创建 conversations 表，包含会话 ID、问题、答案和时间戳
-            self.mysql_client.cursor.execute("""
-                CREATE TABLE IF NOT EXISTS conversations(
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    session_id VARCHAR(36) NOT NULL,
-                    question TEXT NOT NULL,
-                    answer TEXT NOT NULL,
-                    timestamp DATETIME NOT NULL,
-                    INDEX idx_session_id (session_id)
-                )
-            """)
-            # 提交数据库事务
-            self.mysql_client.connection.commit()
-            # 记录表初始化成功的日志
-            self.logger.info("对话历史表初始化成功")
-        except pymysql.MySQLError as e:
-            # 记录表初始化失败的错误日志
-            self.logger.error(f"初始化对话历史表失败: {e}")
-            # 抛出异常，终止初始化
-            raise
+        self.history_repository.initialize()
 
     def call_dashscope(self, prompt):
         """调用DashScope API生成答案（流式输出）"""
@@ -95,90 +84,26 @@ class IntegratedQASystem:
             return f"错误：LLM调用失败 - {e}"
 
     def _fetch_recent_history(self, session_id):
-        """获取最近5轮对话历史"""
-        try:
-            # 执行 SQL 查询，获取最近 5 轮对话
-            self.mysql_client.cursor.execute("""
-                      SELECT question, answer
-                      FROM conversations
-                      WHERE session_id = %s
-                      ORDER BY timestamp DESC
-                      LIMIT %s
-                  """, (session_id, 5))
-            # print(f'self.mysql_client.cursor.fetchall()---》{self.mysql_client.cursor.fetchall()}')
-            # 将查询结果转换为字典列表
-            history = [{"question": row["question"], "answer": row["answer"]} for row in self.mysql_client.cursor.fetchall()]
-            # 反转结果，按时间正序返回
-            return history[::-1]
+        """直接回源，仅供诊断；正常读取请调用 get_session_history。"""
+        return self.history_repository.read_recent(session_id)
 
-        except pymysql.MySQLError as e:
-            # 记录查询失败的错误日志
-            self.logger.error(f"获取对话历史失败: {e}")
-            # 返回空列表
-            return []
+    def get_session_history(self, session_id):
+        if session_id:
+            self.history_repository.validate_session(session_id)
+        return self.history_service.get(session_id)
 
-    def get_session_history(self, session_id ):
-        """从MySQL获取会话历史"""
-        # 调用 _fetch_recent_history 获取对话历史
-        return self._fetch_recent_history(session_id)
+    def update_session_history(self, session_id: str, question: str, answer: str) -> None:
+        """提交数据库后失效缓存；不再执行调用方未使用的历史 SELECT。"""
+        self.history_service.append(session_id, question, answer)
 
-    def update_session_history(self, session_id: str, question: str, answer: str) -> list:
-        """更新会话历史到MySQL，保留最近5轮对话"""
-        try:
-            # 插入新的对话记录
-            self.mysql_client.cursor.execute("""
-                INSERT INTO conversations (session_id, question, answer, timestamp)
-                VALUES (%s, %s, %s, NOW())
-            """, (session_id, question, answer))
-            # 获取更新后的对话历史
-            history = self._fetch_recent_history(session_id)
-            # 删除超出 5 轮的旧记录
-            self.mysql_client.cursor.execute("""
-                DELETE FROM conversations
-                WHERE session_id = %s AND id NOT IN (
-                    SELECT id FROM (
-                        SELECT id
-                        FROM conversations
-                        WHERE session_id = %s
-                        ORDER BY timestamp DESC
-                        LIMIT %s
-                    ) AS sub
-                )
-            """, (session_id, session_id, 5))
-            # 提交事务
-            self.mysql_client.connection.commit()
-            # 记录更新成功的日志
-            self.logger.info(f"会话 {session_id} 历史更新成功")
-            # 返回更新后的历史
-            return history
-        except Exception as e:
-            # 记录意外错误的日志
-            self.logger.error(f"更新会话历史意外错误: {e}")
-            # 回滚事务
-            self.mysql_client.connection.rollback()
-            # 抛出异常
-            raise
     def clear_session_history(self, session_id: str) -> bool:
-        """清除指定会话历史"""
-        try:
-            # 删除指定 session_id 的所有对话记录
-            self.mysql_client.cursor.execute("""
-                DELETE FROM conversations
-                WHERE session_id = %s
-            """, (session_id,))
-            # 提交事务
-            self.mysql_client.connection.commit()
-            # 记录清除成功的日志
-            self.logger.info(f"会话 {session_id} 历史已清除")
-            # 返回 True 表示成功
-            return True
-        except pymysql.MySQLError as e:
-            # 记录清除失败的错误日志
-            self.logger.error(f"清除会话历史失败: {e}")
-            # 回滚事务
-            self.mysql_client.connection.rollback()
-            # 返回 False 表示失败
-            return False
+        self.history_service.clear(session_id)
+        return True  # Redis 失效失败不代表已提交的数据库删除失败
+
+    def close(self):
+        self.mysql_client.close()
+        self.redis_client.client.close()
+        self.client.close()
 
     def query(self, query, source_filter=None, session_id=None):
         """查询集成系统，支持对话历史和流式输出"""
@@ -293,7 +218,7 @@ def main():
         print(f"发生错误: {e}")
     finally:
         # 关闭 MySQL 连接
-        qa_system.mysql_client.close()
+        qa_system.close()
 
 
 if __name__ == "__main__":

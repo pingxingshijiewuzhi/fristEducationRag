@@ -1,14 +1,13 @@
-import os
-import sys
+from importlib import import_module
 
-rag_qa_path = os.path.dirname(os.path.abspath(__file__))
-core_path = os.path.join(rag_qa_path, "core")
-project_root = os.path.dirname(rag_qa_path)
-for path in (rag_qa_path, core_path, project_root):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+# RAGSystem 由入口显式选择版本，避免新旧实现共用一个可切换的别名。
+_EXPORTS = {'VectorStore': '.core.vector_store'}
+__all__ = list(_EXPORTS)
 
 
-from core.vector_store import VectorStore
-# from core.rag_system import RAGSystem  # old_main.py 使用（无历史/流式）
-from core.rag_system_new import RAGSystem  # new_main.py 使用（含历史/流式）
+def __getattr__(name):
+    if name not in _EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(_EXPORTS[name], __name__), name)
+    globals()[name] = value
+    return value

@@ -1,5 +1,6 @@
+from project_paths import DATA_DIR
 from typing import Iterator
-from edu_ocr import get_ocr
+from .edu_ocr import get_ocr
 from langchain_core.documents import Document
 from langchain_core.document_loaders import BaseLoader
 
@@ -37,6 +38,6 @@ class OCRIMGLoader(BaseLoader):
 
 
 if __name__ == '__main__':
-    img_loader = OCRIMGLoader(img_path=r'D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\samples\ocr_04.png')
+    img_loader = OCRIMGLoader(img_path=str(DATA_DIR / 'samples/ocr_04.png'))
     doc = img_loader.load()
     print(doc)

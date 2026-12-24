@@ -8,9 +8,21 @@ import json
 # 导入 uuid 模块，用于生成唯一的会话 ID（session_id）
 import uuid
 from new_main import IntegratedQASystem
+from contextlib import asynccontextmanager
+from starlette.concurrency import run_in_threadpool
+from streaming import stream_in_threadpool
+
+
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        yield
+    finally:
+        await run_in_threadpool(qa_system.close)
+
 
 # 创建一个 FastAPI 应用实例
-app = FastAPI(title="集成问答系统 API", description="基于 RAG + MySQL + Redis 的问答系统 FastAPI 接口")
+app = FastAPI(title="集成问答系统 API", description="基于 RAG + MySQL + Redis 的问答系统 FastAPI 接口", lifespan=lifespan)
 
 # 全局初始化一个问答系统实例
 qa_system = IntegratedQASystem()
@@ -94,7 +106,7 @@ async def handle_query(request: Request):
 
     # 返回流式响应，媒体类型为 text/event-stream（SSE 标准）
     return StreamingResponse(
-        generate_response(),           # 传入生成器函数
+        stream_in_threadpool(generate_response()),           # 传入生成器函数
         media_type="text/event-stream" # 告诉浏览器这是流式数据
     )
 

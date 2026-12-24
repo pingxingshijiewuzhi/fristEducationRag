@@ -2,22 +2,9 @@
 # 导入标准库
 import json
 import os
+from project_paths import MODEL_DIR, CORE_DIR, DATA_DIR
 import torch
-import sys
 
-# 添加环境变量
-dirname = os.path.dirname(__file__)
-if dirname not in sys.path:
-    print(f'query_classifier初始目录{dirname}')
-    sys.path.append(dirname)
-dirname_father= os.path.dirname(dirname)
-if dirname_father not in sys.path:
-    print(f'query_classifier父目录{dirname_father}')
-    sys.path.append(dirname_father)
-path_dirname = os.path.dirname(dirname_father)
-if path_dirname not in sys.path:
-    print(f'query_classifier祖父目录{path_dirname}')
-    sys.path.append(path_dirname)
 
 # 导入日志
 from base import logger
@@ -32,12 +19,11 @@ from sklearn.metrics import classification_report, confusion_matrix
 
 
 class QueryClassifier:
-    def __init__(self, model_path="bert_query_classifier"):
+    def __init__(self, model_path=CORE_DIR / "bert_query_classifier"):
         # 初始化模型路径
         self.model_path = model_path
         # 加载 BERT 分词器
-        self.bert_path = os.path.join(dirname_father, 'models', 'bert-base-chinese')
-        # self.tokenizer = BertTokenizer.from_pretrained("../models/bert-base-chinese")
+        self.bert_path = str(MODEL_DIR / "bert-base-chinese")
         self.tokenizer = BertTokenizer.from_pretrained(self.bert_path)
         # 初始化模型
         self.model = None
@@ -69,7 +55,7 @@ class QueryClassifier:
             logger.info(f"加载bert微调后模型成功: {self.model_path}")
 
 
-    def train_model(self, data_file="model_generic_2000.json"):
+    def train_model(self, data_file=DATA_DIR / "model" / "model_generic_2000.json"):
         '''
             1.数据的预处理:
                 1.1 训练集,测试集,验证集8:1:1
@@ -110,13 +96,13 @@ class QueryClassifier:
 
         # 7.设置训练参数
         training_args = TrainingArguments(
-            output_dir="./bert_results",  # 模型（检查点）以及日志保存的路径等，
+            output_dir=str(CORE_DIR / "bert_results"),  # 模型（检查点）以及日志保存的路径等，
             num_train_epochs=3,  # 训练的轮次
             per_device_train_batch_size=8,  # 训练的批次
             per_device_eval_batch_size=8,  # 验证批次
             warmup_steps=20,  # 学习率预热的步数
             weight_decay=0.01,  # 权重衰减系数
-            logging_dir="./bert_logs",  # 日志保存路径:如果想生成这个文件夹，需要安装tensorboard
+            logging_dir=str(CORE_DIR / "bert_logs"),  # 日志保存路径:如果想生成这个文件夹，需要安装tensorboard
             logging_steps=10,  # 每隔多少步打印日志
             eval_strategy="epoch",  # 每轮都进行评估
             save_strategy="epoch",  # 每轮都进行检查点的模型保存
@@ -247,7 +233,7 @@ if __name__ == '__main__':
     # 1. 模型加载初始化
     query_classify = QueryClassifier()
     # 2. 训练模型
-    data_file = r'D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\model\model_generic_2000.json'
+    data_file = str(DATA_DIR / 'model/model_generic_2000.json')
 
     # 3.模型预测
     # model = query_classify.train_model(data_file)

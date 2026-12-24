@@ -3,7 +3,8 @@
 
 from mysql_qa import MySQLClient, RedisClient, BM25Search
 # 导入 RAG 系统组件，用于知识库检索和答案生成
-from rag_qa import VectorStore, RAGSystem
+from rag_qa import VectorStore
+from rag_qa.core.rag_system import RAGSystem
 
 # # 导入配置和日志工具，用于系统配置和日志记录
 from base import logger, Config

@@ -1,10 +1,11 @@
+from project_paths import DATA_DIR
 import cv2
 import fitz  # pyMuPDF里面的fitz包，不要与pip install fitz混淆
 import numpy as np
 from PIL import Image
 from tqdm import tqdm
 from typing import Iterator
-from edu_ocr import get_ocr
+from .edu_ocr import get_ocr
 from langchain_core.documents import Document
 from langchain_core.document_loaders import BaseLoader
 from langchain_text_splitters import CharacterTextSplitter
@@ -113,8 +114,8 @@ class OCRPDFLoader(BaseLoader):
         return rotated_img
 
 if __name__ == '__main__':
-    # pdf_loader = OCRPDFLoader(file_path=r"D:\workspace\workspace_python\python_1022\dev07_rag\integrated_qa_system\rag_qa\data\samples\ocr_03.pdf")
-    pdf_loader = OCRPDFLoader(file_path=r"D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\ai_data\LLM基础知识.pdf")
+    # pdf_loader = OCRPDFLoader(file_path=str(DATA_DIR / 'samples/ocr_03.pdf'))
+    pdf_loader = OCRPDFLoader(file_path=str(DATA_DIR / 'ai_data/LLM基础知识.pdf'))
     doc = pdf_loader.load()
 
     print(type(doc))

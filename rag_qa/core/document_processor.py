@@ -1,30 +1,16 @@
 # 这个脚本讲义的代码架构图没有体现，需要进行补充
 import os
+from project_paths import DATA_DIR
 from langchain_community.document_loaders import TextLoader
 from datetime import datetime
-import sys
 
-# 添加环境变量
-dirname = os.path.dirname(__file__)
-if dirname not in sys.path:
-    print(f'document_processor初始目录{dirname}')
-    sys.path.append(dirname)
-dirname_father= os.path.dirname(dirname)
-if dirname_father not in sys.path:
-    print(f'document_processor父目录{dirname_father}')
-    sys.path.append(dirname_father)
-path_dirname = os.path.dirname(dirname_father)
-if path_dirname not in sys.path:
-    print(f'document_processor祖父目录{path_dirname}')
-    sys.path.append(path_dirname)
 
-from edu_document_loaders import OCRPDFLoader, OCRDOCLoader, OCRPPTLoader, OCRIMGLoader
-from edu_text_spliter import ChineseRecursiveTextSplitter
+from rag_qa.edu_document_loaders import OCRPDFLoader, OCRDOCLoader, OCRPPTLoader, OCRIMGLoader
+from rag_qa.edu_text_spliter import ChineseRecursiveTextSplitter
 from base import logger, Config
 
 conf = Config()
 
-print("document_processor.py")
 
 '''
     1. 解析器 -> 字典 ; 根据文件后缀获取指定的文档解析对象
@@ -146,7 +132,7 @@ def process_documents(directory_path, parent_chunk_size=conf.PARENT_CHUNK_SIZE,
     return child_chunks
 
 if __name__ == '__main__':
-    directory_path = r'D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\ai_data'
+    directory_path = str(DATA_DIR / 'ai_data')
     # load_documents_from_directory(directory_path)
     process_documents(directory_path)
     

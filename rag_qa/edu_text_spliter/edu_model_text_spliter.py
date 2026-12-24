@@ -1,7 +1,7 @@
+from project_paths import MODEL_DIR
 from langchain_text_splitters import CharacterTextSplitter
 import re
 from typing import List
-from modelscope.pipelines import pipeline
 
 
 class AliTextSplitter(CharacterTextSplitter):
@@ -10,6 +10,7 @@ class AliTextSplitter(CharacterTextSplitter):
         self.pdf = pdf
 
     def split_text(self, text: str) -> List[str]:
+        from modelscope.pipelines import pipeline
         # use_document_segmentation参数指定是否用语义切分文档，此处采取的文档语义分割模型为达摩院开源的nlp_bert_document-segmentation_chinese-base，论文见https://arxiv.org/abs/2107.09278
         # 依赖版本需互相兼容，推荐：modelscope==1.33.0 transformers>=4.51,<5 datasets>=2.19,<3 huggingface-hub>=0.26,<1
         # pip install "modelscope==1.33.0" "transformers>=4.51,<5" "datasets>=2.19,<3" "huggingface-hub>=0.26,<1"
@@ -19,7 +20,7 @@ class AliTextSplitter(CharacterTextSplitter):
             text = re.sub("\n\n", "", text)
         p = pipeline(
             task="document-segmentation",
-            model=r'D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\models\nlp_bert_document-segmentation_chinese-base',
+            model=str(MODEL_DIR / 'nlp_bert_document-segmentation_chinese-base'),
             device="cpu")
         result = p(documents=text)
         sent_list = [i for i in result["text"].split("\n\t") if i]

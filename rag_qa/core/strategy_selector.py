@@ -1,20 +1,6 @@
 # -*-coding:utf-8-*-
 # core/strategy_selector.py 源码
-import sys, os
 
-# 添加环境变量
-dirname = os.path.dirname(__file__)
-if dirname not in sys.path:
-    print(f'strategy_selector初始目录{dirname}')
-    sys.path.append(dirname)
-dirname_father= os.path.dirname(dirname)
-if dirname_father not in sys.path:
-    print(f'strategy_selector父目录{dirname_father}')
-    sys.path.append(dirname_father)
-path_dirname = os.path.dirname(dirname_father)
-if path_dirname not in sys.path:
-    print(f'strategy_selector祖父目录{path_dirname}')
-    sys.path.append(path_dirname)
 
 # 导入 LangChain 提示模板
 from langchain_core.prompts import PromptTemplate

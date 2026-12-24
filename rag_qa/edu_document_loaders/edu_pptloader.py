@@ -1,5 +1,6 @@
+from project_paths import DATA_DIR
 from typing import Iterator
-from edu_ocr import get_ocr
+from .edu_ocr import get_ocr
 from langchain_core.documents import Document
 from langchain_core.document_loaders import BaseLoader
 from pptx import Presentation
@@ -100,6 +101,6 @@ class OCRPPTLoader(BaseLoader):
 
 
 if __name__ == '__main__':
-    ppt_loader = OCRPPTLoader(filepath=r'D:\blackHorse\ragLearn\day261214\integrated_qa_system\rag_qa\data\samples\ocr_01.pptx')
+    ppt_loader = OCRPPTLoader(filepath=str(DATA_DIR / 'samples/ocr_01.pptx'))
     doc = ppt_loader.load()
     print(doc)

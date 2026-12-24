@@ -1,20 +1,10 @@
 # base/config.py
 # 导入配置解析库
 import configparser
-# 导入路径操作库
-import os
-import sys
+from ast import literal_eval
+from project_paths import CONFIG_FILE, project_path
 
-# 获取当前文件的目录名
-dirname = os.path.dirname(__file__)
-# 添加当前路径
-sys.path.append(dirname)
-# 添加当前路径的父路径
-qa_system_path = os.path.dirname(dirname)
-sys.path.append(qa_system_path)
-
-# 获取config.ini 的绝对路径
-config_file_path = os.path.join(qa_system_path, 'config.ini')
+config_file_path = CONFIG_FILE
 
 class Config:
     # 初始化配置，加载 config.ini 文件
@@ -22,6 +12,9 @@ class Config:
         # 创建配置解析器
         self.config = configparser.ConfigParser()
         # 读取配置文件
+        config_file = project_path(config_file)
+        if not config_file.is_file():
+            raise FileNotFoundError(f'配置文件不存在: {config_file}，请参考 README 创建 config.ini')
         self.config.read(config_file, encoding='utf-8')
 
         # MySQL 配置
@@ -34,6 +27,19 @@ class Config:
         # MySQL 数据库名
         self.MYSQL_DATABASE = self.config.get('mysql', 'database', fallback='subjects_kg')
 
+        self.MYSQL_PORT = self.config.getint('mysql', 'port', fallback=3306)
+        self.MYSQL_POOL_SIZE = self.config.getint('mysql', 'pool_size', fallback=8)
+        self.MYSQL_POOL_TIMEOUT = self.config.getfloat('mysql', 'pool_timeout', fallback=2)
+        self.MYSQL_CONNECT_TIMEOUT = self.config.getint('mysql', 'connect_timeout', fallback=3)
+        self.MYSQL_IO_TIMEOUT = self.config.getint('mysql', 'io_timeout', fallback=5)
+        self.HISTORY_CACHE_TTL = self.config.getint('history', 'cache_ttl', fallback=30)
+        self.HISTORY_WAIT_SECONDS = self.config.getfloat('history', 'wait_seconds', fallback=2)
+        self.HISTORY_LOCK_SECONDS = self.config.getint('history', 'lock_seconds', fallback=30)
+        if min(self.MYSQL_POOL_SIZE, self.MYSQL_POOL_TIMEOUT, self.MYSQL_CONNECT_TIMEOUT,
+               self.MYSQL_IO_TIMEOUT, self.HISTORY_CACHE_TTL,
+               self.HISTORY_WAIT_SECONDS, self.HISTORY_LOCK_SECONDS) <= 0:
+            raise ValueError('连接池、超时和历史缓存配置必须大于 0')
+
         # Redis 配置
         # Redis 主机地址
         self.REDIS_HOST = self.config.get('redis', 'host', fallback='localhost')
@@ -43,8 +49,12 @@ class Config:
         self.REDIS_PASSWORD = self.config.get('redis', 'password', fallback='1234')
         # Redis 数据库编号
         self.REDIS_DB = self.config.getint('redis', 'db', fallback=0)
+        self.REDIS_SOCKET_TIMEOUT = self.config.getfloat('redis', 'socket_timeout', fallback=1)
+        self.REDIS_MAX_CONNECTIONS = self.config.getint('redis', 'max_connections', fallback=32)
+        if min(self.REDIS_SOCKET_TIMEOUT, self.REDIS_MAX_CONNECTIONS) <= 0:
+            raise ValueError('Redis 超时和连接上限必须大于 0')
         # 日志文件路径
-        self.LOG_FILE = self.config.get('logger', 'log_file', fallback='logs/app.log')
+        self.LOG_FILE = str(project_path(self.config.get('logger', 'log_file', fallback='logs/app.log')))
 
         # Milvus 配置
         # Milvus 主机地址
@@ -83,7 +93,7 @@ class Config:
 
         # 应用配置
         self.CUSTOMER_SERVICE_PHONE = self.config.get('app', 'customer_service_phone')
-        self.VALID_SOURCES = eval(
-            self.config.get('app', 'valid_sources', fallback=["ai", "java", "test", "ops", "bigdata"]))
+        self.VALID_SOURCES = literal_eval(
+            self.config.get('app', 'valid_sources', fallback='["ai", "java", "test", "ops", "bigdata"]'))
 
 

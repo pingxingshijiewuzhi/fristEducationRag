@@ -1,22 +1,7 @@
 # cache/redis_client.py
 # 导入 Redis 客户端
-import os
-import sys
 
 
-# 添加环境变量
-dirname = os.path.dirname(__file__)
-if dirname not in sys.path:
-    print(f'RedisClient初始目录{dirname}')
-    sys.path.append(dirname)
-dirname_father= os.path.dirname(dirname)
-if dirname_father not in sys.path:
-    print(f'RedisClient父目录{dirname_father}')
-    sys.path.append(dirname_father)
-path_dirname = os.path.dirname(dirname_father)
-if path_dirname not in sys.path:
-    print(f'RedisClient祖父目录{path_dirname}')
-    sys.path.append(path_dirname)
 
 
 import redis
@@ -31,13 +16,17 @@ class RedisClient:
         # 初始化日志
 
         self.logger = logger
+        config = Config()
         try:
             # 连接 Redis
             self.client = redis.StrictRedis(
-                host=Config().REDIS_HOST,
-                port=Config().REDIS_PORT,
-                password=Config().REDIS_PASSWORD,
-                db=Config().REDIS_DB,
+                host=config.REDIS_HOST,
+                port=config.REDIS_PORT,
+                password=config.REDIS_PASSWORD,
+                db=config.REDIS_DB,
+                socket_timeout=config.REDIS_SOCKET_TIMEOUT,
+                socket_connect_timeout=config.REDIS_SOCKET_TIMEOUT,
+                max_connections=config.REDIS_MAX_CONNECTIONS,
                 decode_responses=True
             )
             # 记录连接成功
@@ -80,7 +69,11 @@ class RedisClient:
                 # 记录获取成功
                 self.logger.info(f"从 Redis 获取答案: {query}")
                 # 返回答案
-                return json.loads(answer) if answer else None
+                value = json.loads(answer)
+                # 兼容旧缓存：此前存入的是 MySQL 的整行 {'answer': 文本}。
+                if isinstance(value, dict):
+                    value = value.get('answer')
+                return value if isinstance(value, str) else None
             # 返回 None
             return None
         except redis.RedisError as e:

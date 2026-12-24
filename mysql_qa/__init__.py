@@ -1,15 +1,12 @@
-import os, sys
+from importlib import import_module
 
-dirname = os.path.dirname(__file__)
-if dirname not in sys.path:
-    print(f'mysql_qa初始目录{dirname}')
-    sys.path.append(dirname)
-dirname_father= os.path.dirname(dirname)
-if dirname_father not in sys.path:
-    print(f'mysql_qa父目录{dirname_father}')
-    sys.path.append(dirname_father)
+_EXPORTS = {'MySQLClient': '.db.MySQLClient', 'RedisClient': '.cache.RedisClient', 'BM25Search': '.retrieval.bm25_search'}
+__all__ = list(_EXPORTS)
 
-from db.MySQLClient import MySQLClient
-from cache.RedisClient import RedisClient
-from retrieval.bm25_search import BM25Search
 
+def __getattr__(name):
+    if name not in _EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(_EXPORTS[name], __name__), name)
+    globals()[name] = value
+    return value

@@ -1,15 +1,6 @@
-import sys
-import os
+from .edu_docloader import OCRDOCLoader
+from .edu_pptloader import OCRPPTLoader
+from .edu_imgloader import OCRIMGLoader
+from .edu_pdfloader import OCRPDFLoader
 
-current_path = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, current_path)
-#
-# from .edu_docloader import *
-# from .edu_pptloader import *
-# from .edu_imgloader import *
-# from .edu_pdfloader import *
-
-from edu_docloader import *
-from edu_pptloader import *
-from edu_imgloader import *
-from edu_pdfloader import *
+__all__ = ["OCRDOCLoader", "OCRPPTLoader", "OCRIMGLoader", "OCRPDFLoader"]

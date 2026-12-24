@@ -1,9 +1,15 @@
 from fastapi import FastAPI, WebSocket, HTTPException, Query, Depends
-from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.websockets import WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
+from contextlib import asynccontextmanager, aclosing
+from streaming import stream_in_threadpool
+from mysql_qa.history.service import HistoryBusy
+from mysql_qa.db.MySQLClient import DatabaseBusy
 import os
+from project_paths import PROJECT_ROOT
 from pydantic import BaseModel
 import asyncio
 import json
@@ -15,8 +21,22 @@ import re
 # 导入现有的系统
 from new_main import IntegratedQASystem
 
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        yield
+    finally:
+        await run_in_threadpool(qa_system.close)
+
+
 # 创建应用实例
-app = FastAPI(title="问答系统API", description="集成MySQL和RAG的智能问答系统")
+app = FastAPI(title="问答系统API", description="集成MySQL和RAG的智能问答系统", lifespan=lifespan)
+
+@app.exception_handler(HistoryBusy)
+@app.exception_handler(DatabaseBusy)
+async def busy_response(request, exc):
+    return JSONResponse(status_code=503, content={"detail": str(exc)}, headers={"Retry-After": "1"})
+
 
 # 配置CORS，允许前端访问
 app.add_middleware(
@@ -28,7 +48,7 @@ app.add_middleware(
 )
 
 # 项目根目录（与 app.py 同级），避免从其他目录启动时路径错误
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = str(PROJECT_ROOT)
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 os.makedirs(STATIC_DIR, exist_ok=True)
 
@@ -86,15 +106,22 @@ async def create_session():
 @app.get("/api/history/{session_id}")
 async def get_history(session_id: str):
     try:
-        history = qa_system.get_session_history(session_id)
+        history = await run_in_threadpool(qa_system.get_session_history, session_id)
         return {"session_id": session_id, "history": history}
+    except (HistoryBusy, DatabaseBusy):
+        raise
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"获取历史记录失败: {str(e)}")
 
 # 清除历史消息
 @app.delete("/api/history/{session_id}")
 async def clear_history(session_id: str):
-    success = qa_system.clear_session_history(session_id)
+    try:
+        success = await run_in_threadpool(qa_system.clear_session_history, session_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if success:
         return {"status": "success", "message": "历史记录已清除"}
     else:
@@ -127,7 +154,7 @@ async def query(request: QueryRequest):
             "processing_time": time.time() - start_time
         }
     # 执行 BM25 搜索
-    answer, need_rag = qa_system.bm25_search.search(request.query, threshold=0.85)
+    answer, need_rag = await run_in_threadpool(qa_system.bm25_search.search, request.query, threshold=0.85)
     if need_rag:
         # 需要 RAG，提示使用 WebSocket
         return {
@@ -136,6 +163,11 @@ async def query(request: QueryRequest):
             "session_id": session_id,
             "processing_time": time.time() - start_time
         }
+    # FAQ 不进入 WebSocket，也需要持久化历史并使缓存失效。
+    try:
+        await run_in_threadpool(qa_system.update_session_history, session_id, request.query, answer)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     # 返回 MySQL 答案
     return {
         "answer": answer,
@@ -184,36 +216,38 @@ async def websocket_endpoint(websocket: WebSocket):
                 break
             # 调用问答系统，流式处理查询
             collected_answer = ""
-            for token, is_complete in qa_system.query(query, source_filter=source_filter, session_id=session_id):
-                collected_answer += token  # 累积答案
-                if is_complete and not collected_answer:
-                    if websocket.client_state == websocket.client_state.CONNECTED:
-                        # 发送结束标志
+            iterator = qa_system.query(query, source_filter=source_filter, session_id=session_id)
+            async with aclosing(stream_in_threadpool(iterator)) as stream:
+                async for token, is_complete in stream:
+                    collected_answer += token  # 累积答案
+                    if is_complete and not collected_answer:
+                        if websocket.client_state == websocket.client_state.CONNECTED:
+                            # 发送结束标志
+                            await websocket.send_json({
+                                "type": "end",
+                                "session_id": session_id,
+                                "is_complete": True,
+                                "processing_time": time.time() - start_time
+                            })
+                        break
+                    if token and websocket.client_state == websocket.client_state.CONNECTED:
+                        # 发送 token 数据
                         await websocket.send_json({
-                            "type": "end",
-                            "session_id": session_id,
-                            "is_complete": True,
-                            "processing_time": time.time() - start_time
+                            "type": "token",
+                            "token": token,
+                            "session_id": session_id
                         })
-                    break
-                if token and websocket.client_state == websocket.client_state.CONNECTED:
-                    # 发送 token 数据
-                    await websocket.send_json({
-                        "type": "token",
-                        "token": token,
-                        "session_id": session_id
-                    })
-                if is_complete:
-                    if websocket.client_state == websocket.client_state.CONNECTED:
-                        # 发送结束标志
-                        await websocket.send_json({
-                            "type": "end",
-                            "session_id": session_id,
-                            "is_complete": True,
-                            "processing_time": time.time() - start_time
-                        })
-                    break
-                await asyncio.sleep(0.01)  # 控制流式输出的速度
+                    if is_complete:
+                        if websocket.client_state == websocket.client_state.CONNECTED:
+                            # 发送结束标志
+                            await websocket.send_json({
+                                "type": "end",
+                                "session_id": session_id,
+                                "is_complete": True,
+                                "processing_time": time.time() - start_time
+                            })
+                        break
+                    await asyncio.sleep(0.01)  # 控制流式输出的速度
     except WebSocketDisconnect as e:
         # 记录 WebSocket 断开信息
         print(f"WebSocket disconnected: code={e.code}, reason={e.reason}")
@@ -248,4 +282,4 @@ async def get_sources():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8005, reload=False)
+    uvicorn.run(app, host="0.0.0.0", port=8005, reload=False)

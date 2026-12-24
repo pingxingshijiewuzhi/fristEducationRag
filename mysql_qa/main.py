@@ -1,12 +1,11 @@
 # 导入 MySQL 客户端
 import os.path
-import sys
 
-from db.MySQLClient import MySQLClient
+from mysql_qa.db.MySQLClient import MySQLClient
 # 导入 Redis 客户端
-from cache.RedisClient import RedisClient
+from mysql_qa.cache.RedisClient import RedisClient
 # 导入 BM25 搜索
-from retrieval.bm25_search import BM25Search
+from mysql_qa.retrieval.bm25_search import BM25Search
 
 # 导入日志
 from base import logger

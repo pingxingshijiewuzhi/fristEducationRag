@@ -23,7 +23,7 @@
   - LLM 根据问题选择检索策略：直接检索、假设问题检索（HyDE）、子查询检索、回溯问题检索。
 - **大模型问答**
   - 当前默认走 **DeepSeek**（`[deepseek]` 配置，OpenAI 兼容接口），也保留了 DashScope（`[llm]`）配置；支持流式输出。
-  - 支持带入最近 5 轮对话历史（`conversations` 表）拼接 Prompt。
+  - 支持带入最近 5 轮对话历史（Redis 缓存，MySQL `conversations` 表持久化）拼接 Prompt。
 - **Web 前端 + FastAPI**
   - `app.py` 提供页面、`/api/*` 接口和 WebSocket `/api/stream`；`static/index.html` 提供对话界面、学科筛选、流式 Markdown 渲染、会话历史。
 - **会话历史**
@@ -88,7 +88,7 @@ flowchart LR
 | 向量库 | `rag_qa/core/vector_store.py` | Milvus 建表/索引、BGE-M3 编码、混合检索、bge-reranker 精排 |
 | 意图分类 | `rag_qa/core/query_classifier.py` | BERT 二分类（通用知识/专业咨询），模型在 `core/bert_query_classifier/` |
 | 策略选择/Prompt | `rag_qa/core/strategy_selector.py`、`rag_qa/core/prompts.py` | 调用 LLM 选择检索策略、封装 RAG/回溯/子查询/HyDE 等 Prompt |
-| RAG 流程 | `rag_qa/core/rag_system_new.py`（默认，经 `rag_qa/__init__.py` 导出）；`rag_system.py` 为旧版 | 意图分支、策略调度、检索、拼接上下文、调用 LLM、流式返回 |
+| RAG 流程 | `new_main.py` 直接导入 `rag_qa/core/rag_system_new.py`；`old_main.py` 和 `rag_qa/rag_main.py` 直接导入旧版 `rag_system.py` | 意图分支、策略调度、检索、拼接上下文、调用 LLM、流式返回 |
 | 会话/历史 | `new_main.py`、`old_main.py`、`app.py` | 组合 MySQL/Redis/BM25/RAG，维护 `conversations` 会话历史 |
 | 评估 | `rag_qa/rag_assesment/rag_as.py`、`rag_evaluate_data.json` | RAGAS 指标评估 |
 
@@ -293,6 +293,102 @@ valid_sources = ["ai", "java", "test", "ops", "bigdata"]
 customer_service_phone = 12345678
 ```
 
+## 导入与路径约定
+
+新旧入口固定绑定各自实现：`new_main.py` 使用 `rag_system_new.RAGSystem`（历史、流式回调），`old_main.py` 和 `rag_qa.rag_main` 使用 `rag_system.RAGSystem`（完整文本）。`app.py`、`api.py` 使用新入口。无需修改 `rag_qa/__init__.py` 切换版本；包级别不再导出含义不明确的 `RAGSystem`。
+
+先激活 `rag_env`，然后在项目根目录运行命令。项目内使用包导入，不再修改
+`sys.path`，也不依赖 IDE 的 Sources Root 或自动添加 `PYTHONPATH` 功能。
+
+```powershell
+conda activate rag_env
+python app.py
+# 以下命令按需单独运行：
+python -m mysql_qa.main
+python -m mysql_qa.test
+python -m rag_qa.rag_main
+python -m rag_qa.core.query_classifier
+python -m rag_qa.rag_assesment.rag_as
+```
+
+子目录中的脚本请用 `python -m 包名.模块名` 启动，不再使用
+`python rag_qa/core/query_classifier.py` 这类直接运行内部文件的方式。
+在 PyCharm 中，将运行配置设为 **Module name**（例如 `rag_qa.rag_main`），
+工作目录设为项目根目录，解释器选择 `rag_env`。
+根目录的 `app.py`、`api.py`、`new_main.py`、`old_main.py` 仍可直接运行。
+
+`project_paths.py` 统一定位项目自带资源：配置、模型、默认训练数据、示例文档和
+训练输出不再依赖启动目录。`config.ini` 中相对日志路径相对于项目根目录；
+配置文件参数的相对路径也相对于项目根目录。调用函数时显式传入的数据路径仍由调用方指定。
+评估数据固定从评估脚本所在目录读取，评估仅在显式运行模块时执行。
+
+导入和路径回归检查（不连接数据库、不加载模型权重、不调用 API）：
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## 历史缓存、连接池与线程池
+
+历史服务已接入 `new_main.py`、Web 和 SSE 入口。旧版 `old_main.py` 仍使用旧版 RAG，
+共享的 MySQL 客户端升级为连接池；无需切换包导出。运行环境需要 `SQLAlchemy>=2,<3`
+（当前 rag_env 已安装），不使用 ORM，业务 SQL 仍通过 PyMySQL 执行。
+
+- 读取：Redis 命中直接返回最近 5 轮，空列表也缓存。未命中时，同一会话由一个持锁请求查询
+  MySQL，其余请求短暂等待。缓存固定 TTL，读命中不续期。
+- 保存：MySQL 事务内 INSERT 和裁剪，提交后原子更新缓存版本并删除历史缓存。不再额外 SELECT。
+  `update_session_history` 现在返回 `None`；需要历史时调用 `get_session_history`。
+- 清空：数据库提交后失效缓存。回填时同时检查锁所有者及缓存版本，避免旧读取重新填入已清空的历史。
+- 连接池：每次操作借一个连接和独立游标，提交/回滚后归还，最大连接数有界。
+  禁止再使用 `mysql_client.cursor` / `mysql_client.connection`；新代码使用 `with mysql_client.transaction() as cursor:`。
+- 同一会话的数据库写入，通过新增 `conversation_sessions` 表中的 InnoDB 行锁串行处理。
+  该表随程序启动自动创建；原有 `conversations` 数据不迁移、不清空。部署账号需要 CREATE 权限。
+  事务保证依赖 InnoDB；原有会话表也应使用 InnoDB。
+- HTTP 历史/FAQ 操作通过 Starlette 线程池执行，WebSocket/SSE 的同步生成器逐步在线程池中推进，
+  关闭流时释放生成器。每个请求不会独占数据库连接等待大模型完成。
+- Web 的非流式 FAQ 命中也会写入历史；问候模板仍沿用原行为，不记录历史。
+
+可选配置（已有配置不添加这些字段也能使用默认值）：
+
+```ini
+[mysql]
+# 将以下字段合并到已有 mysql 节，不要重复创建节名
+port = 3306
+pool_size = 8
+pool_timeout = 2
+connect_timeout = 3
+io_timeout = 5
+
+[redis]
+socket_timeout = 1
+max_connections = 32
+
+[history]
+cache_ttl = 30
+wait_seconds = 2
+lock_seconds = 30
+```
+
+Redis 故障时读取回退 MySQL，每个历史服务最多同时执行 `pool_size` 个数据库操作。
+数据库提交失败会抛异常；提交成功但缓存失效失败只记录告警，不重试写入，旧缓存依靠 TTL 到期恢复。
+这是最终一致方案，数据库提交与缓存失效之间也存在短暂窗口。其他程序直接修改会话表不会主动失效缓存。
+连接池/回填等待超时，HTTP 历史接口返回 503；客户端不应盲目重试已经完成的问答写入。
+
+`pool_size` 是每个进程的上限，多个 worker 的总连接数需要累加。线程池用于避免阻塞事件循环，
+不是吞吐量保证；模型推理仍受 CPU/GPU、模型服务额度限制。同一会话同时发送多个问题可能使用相同的
+先前上下文，当前只串行化数据库写入，不锁住整个模型生成过程。
+缓存版本键与会话锁表记录会保留；只在会话确定退役且没有在途请求时协调清理，不应给版本键单独加短 TTL。
+
+验证命令：
+
+```powershell
+python -m unittest discover -s tests -v
+# 可选真实服务集成测试：仅读取连接配置，创建并清理 UUID 命名的测试表和 Redis 键
+$env:RUN_HISTORY_INTEGRATION = '1'
+python -m unittest discover -s tests -p test_history_integration.py -v
+Remove-Item Env:RUN_HISTORY_INTEGRATION
+```
+
 ## 运行方式
 
 - **Web 页面（最常用）**：
@@ -316,8 +412,8 @@ customer_service_phone = 12345678
   - `jpkbSelfTest`：FAQ 高频问答表（`id`、`subject_name`、`question`、`answer`），供 BM25 检索和答案获取；
     `MySQLClient.fetch_questions()` 读取全部问题构建 BM25 索引，`fetch_answer(question)` 按问题查答案。
   - `conversations`：会话历史表（`id`、`session_id`、`question`、`answer`、`timestamp`，`session_id` 索引），
-    由 `new_main.init_conversation_table()` 创建；`_fetch_recent_history` 每个会话取最近 5 轮，`update_session_history`
-    写入并删除超出 5 轮的旧记录，`clear_session_history` 清空指定会话。
+    由 `new_main.init_conversation_table()` 创建；`get_session_history` 优先读取 Redis，未命中才查询 MySQL；`update_session_history`
+    在事务内写入并删除超出 5 轮的旧记录，提交后失效缓存，`clear_session_history` 同样在提交后失效缓存。
 - **Redis**
   - `qa_original_questions`：FAQ 原始问题列表（JSON）
   - `qa_tokenized_questions`：问题分词结果列表（JSON）
@@ -424,3 +520,11 @@ customer_service_phone = 12345678
 - 检索策略命名统一（「假设问题检索」与代码里的「假设文档检索」）
 - 模型路径、端口、超时等改为配置项，去掉脚本里的绝对路径
 - 增加接口鉴权、限流与前端 CDN 资源本地化
+
+### 网页历史会话
+
+网页侧栏通过浏览器 localStorage（`edurag.sessions.v1`）保存会话 ID、首个问题标题、最近轮数和当前选择。新建只追加入口；点击旧会话通过原有历史接口读取内容；刷新恢复上次选择。清空当前需要确认，只清除当前会话内容，其他会话入口不受影响。生成回答期间暂时禁用新建、切换和清空，避免请求串到其他会话。
+
+会话入口限当前浏览器、当前站点地址，不跨设备同步；清除站点数据或更换浏览器后不能恢复入口。存储不可用时页面会显示提示。历史内容仍由后端 MySQL / Redis 提供，目前每个会话仅保留最近 5 轮；这不是完整聊天归档。修复前未保存的会话 ID 无法通过此列表自动找回。
+
+前端回归测试（无需模型和数据库）：`node --test tests/test_frontend_sessions.cjs`，覆盖新建保留、切换与刷新恢复、清空隔离、接口失败、回答期间的切换保护及浏览器存储不可用。
