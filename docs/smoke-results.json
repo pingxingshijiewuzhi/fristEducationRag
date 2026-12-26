@@ -1,0 +1,298 @@
+{
+  "tested_at": "2026-12-24T12:53:39.622941+00:00",
+  "results": [
+    {
+      "query": "预算3000元，家里养猫，希望少打理",
+      "route": "recommend",
+      "answer": "以下为虚构演示商品与构造评价，不代表真实商品价格或口碑。\n根据预算、库存和需求标签筛选的候选商品：\n|商品|样例现价/元|库存|吸力/Pa|拖地|基站|高度/cm|预算|\n|---|---:|---:|---:|---|---|---:|---|\n|清禾 B2 (SW-B2)|2499.0|12|6000|旋转双拖布|自动集尘|9.8|符合|\n|清禾 A1 (SW-A1)|1599.0|20|4000|基础拖布|手动清理尘盒|9.5|符合|\n\n清禾 B2：\n- [E1] 清禾 B2：配备防缠绕滚刷与自动集尘，适合宠物家庭；拖布仍需手动清洗。 吸力6000Pa，标准模式实验条件噪声58dB；不同环境不可直接推断实际噪声。\n- [E2] 清禾 B2，构造评价：家里两只猫，毛发清理比以前方便，偶尔仍需要清滚刷。\n- [E3] 清禾 B2，构造评价：不用每天倒尘盒了，但洗拖布还是费事。\n\n清禾 A1：\n- [E4] 清禾 A1：适合小户型日常浮尘清洁，基础拖布需要手动清洗，不支持自动集尘。 吸力4000Pa，标准模式实验条件噪声62dB；不同环境不可直接推断实际噪声。\n- [E5] 清禾 A1，构造评价：小房间打扫浮尘够用，价格合适。\n- [E6] 清禾 A1，构造评价：长头发会缠滚刷，要经常手动清理。\n\n评价仅为少量样本，不推算好评率；参数来自商品表，价格库存每次请求重新查询。\n\n选购解读（模型生成，请核对下方证据）：\n**推荐清禾 B2（2499元，有货）**，更贴合“养猫、少打理、预算3000元”。\n\n- **厂商说明**：B2 配防缠绕滚刷和自动集尘，适合宠物家庭；但拖布仍需手动清洗[E1]。A1 不支持自动集尘，基础拖布也需手洗[E4]。\n- **主观评价**：有用户称 B2 清理猫毛比以前方便，但偶尔仍要清滚刷[E2]；也有人表示不用每天倒尘盒，但洗拖布仍费事[E3]。A1 被评价为小房间清浮尘够用、价格合适[E5]，但也有长头发缠滚刷、需经常手动清理的反馈[E6]。\n- **取舍**：B2 比 A1 贵900元，换来自动集尘和防缠绕滚刷；但“少打理”不等于免维护，拖布和滚刷仍可能需处理。A1 更便宜，但自动集尘缺失，且评价提到缠绕清理[E4][E6]。\n- **局限**：评价是个人体验，样本少，不能推断好评率；吸力数值也不能单独代表实际清洁效果[E7]。实际噪声、长期维护频率未知。",
+      "products": [
+        {
+          "mop": "旋转双拖布",
+          "sku": "SW-B2",
+          "dock": "自动集尘",
+          "name": "清禾 B2",
+          "tags": [
+            "养猫",
+            "毛发",
+            "省心"
+          ],
+          "price": 2499.0,
+          "stock": 12,
+          "source": "fixture://catalog/SW-B2",
+          "noise_db": 58,
+          "height_cm": 9.8,
+          "synthetic": true,
+          "suction_pa": 6000,
+          "description": "配备防缠绕滚刷与自动集尘，适合宠物家庭；拖布仍需手动清洗。",
+          "updated_at": "2026-12-24 12:53:04",
+          "over_budget": false,
+          "match_score": 2
+        },
+        {
+          "mop": "基础拖布",
+          "sku": "SW-A1",
+          "dock": "手动清理尘盒",
+          "name": "清禾 A1",
+          "tags": [
+            "小户型",
+            "预算有限"
+          ],
+          "price": 1599.0,
+          "stock": 20,
+          "source": "fixture://catalog/SW-A1",
+          "noise_db": 62,
+          "height_cm": 9.5,
+          "synthetic": true,
+          "suction_pa": 4000,
+          "description": "适合小户型日常浮尘清洁，基础拖布需要手动清洗，不支持自动集尘。",
+          "updated_at": "2026-12-24 12:53:04",
+          "over_budget": false,
+          "match_score": 0
+        }
+      ],
+      "evidence": [
+        {
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-B2",
+          "kind": "manual",
+          "text": "清禾 B2：配备防缠绕滚刷与自动集尘，适合宠物家庭；拖布仍需手动清洗。 吸力6000Pa，标准模式实验条件噪声58dB；不同环境不可直接推断实际噪声。",
+          "source": "fixture://catalog/SW-B2",
+          "id": "SW-B2-manual",
+          "score": 0.36224085092544556,
+          "citation": "E1"
+        },
+        {
+          "kind": "review",
+          "text": "清禾 B2，构造评价：家里两只猫，毛发清理比以前方便，偶尔仍需要清滚刷。",
+          "source": "fixture://reviews/SW-B2/0",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-B2",
+          "id": "SW-B2-review-0",
+          "score": 0.4286482334136963,
+          "citation": "E2"
+        },
+        {
+          "kind": "review",
+          "text": "清禾 B2，构造评价：不用每天倒尘盒了，但洗拖布还是费事。",
+          "source": "fixture://reviews/SW-B2/2",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-B2",
+          "id": "SW-B2-review-2",
+          "score": 0.33996787667274475,
+          "citation": "E3"
+        },
+        {
+          "text": "清禾 A1：适合小户型日常浮尘清洁，基础拖布需要手动清洗，不支持自动集尘。 吸力4000Pa，标准模式实验条件噪声62dB；不同环境不可直接推断实际噪声。",
+          "source": "fixture://catalog/SW-A1",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-A1",
+          "kind": "manual",
+          "id": "SW-A1-manual",
+          "score": 0.34109732508659363,
+          "citation": "E4"
+        },
+        {
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-A1",
+          "kind": "review",
+          "text": "清禾 A1，构造评价：小房间打扫浮尘够用，价格合适。",
+          "source": "fixture://reviews/SW-A1/0",
+          "id": "SW-A1-review-0",
+          "score": 0.3573746681213379,
+          "citation": "E5"
+        },
+        {
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-A1",
+          "kind": "review",
+          "text": "清禾 A1，构造评价：长头发会缠滚刷，要经常手动清理。",
+          "source": "fixture://reviews/SW-A1/1",
+          "id": "SW-A1-review-1",
+          "score": 0.3134017288684845,
+          "citation": "E6"
+        },
+        {
+          "sku": "GLOBAL",
+          "kind": "guide",
+          "text": "选购扫地机器人应综合预算、宠物毛发、拖布维护、基站位置、家具高度。吸力数值不能单独代表实际清洁效果。评价是个人体验，少量样本不能推出好评率。",
+          "source": "fixture://guides/buying",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "id": "guide-01",
+          "score": 0.3924074172973633,
+          "citation": "E7"
+        }
+      ],
+      "budget": 3000.0,
+      "generation": "llm_and_evidence_template",
+      "synthetic": true,
+      "checked_at": "2026-12-24T12:53:36.226317+00:00"
+    },
+    {
+      "query": "对比B2和C3，预算3000元",
+      "route": "compare",
+      "answer": "以下为虚构演示商品与构造评价，不代表真实商品价格或口碑。\n商品对比：\n|商品|样例现价/元|库存|吸力/Pa|拖地|基站|高度/cm|预算|\n|---|---:|---:|---:|---|---|---:|---|\n|清禾 B2 (SW-B2)|2499.0|12|6000|旋转双拖布|自动集尘|9.8|符合|\n|清禾 C3 (SW-C3)|3299.0|8|7000|旋转双拖布|自动集尘和洗拖布|10.2|超预算|\n\n清禾 B2：\n- [E1] 清禾 B2：配备防缠绕滚刷与自动集尘，适合宠物家庭；拖布仍需手动清洗。 吸力6000Pa，标准模式实验条件噪声58dB；不同环境不可直接推断实际噪声。\n- [E2] 清禾 B2，构造评价：集尘时声音较大，建议白天运行。\n- [E3] 清禾 B2，构造评价：不用每天倒尘盒了，但洗拖布还是费事。\n\n清禾 C3：\n- [E4] 清禾 C3：支持自动清洗拖布及自动集尘，基站体积较大；需检查安装位置与家具底部高度。 吸力7000Pa，标准模式实验条件噪声55dB；不同环境不可直接推断实际噪声。\n- [E5] 清禾 C3，构造评价：基站占地方，买前要量好尺寸。\n- [E6] 清禾 C3，构造评价：自动洗拖布省时间，大客厅用着方便。\n\n评价仅为少量样本，不推算好评率；参数来自商品表，价格库存每次请求重新查询。\n\n选购解读（模型生成，请核对下方证据）：\n预算3000元内，**C3售价3299元，超预算，不推荐**；只能考虑**B2（2499元，有货）**。\n\n- **B2**：厂商说明配备防缠绕滚刷与自动集尘，适合宠物家庭，但拖布需手动清洗[E1]。有评价提到集尘时声音较大[E2]，也有评价认为不用每天倒尘盒，但洗拖布仍费事[E3]。适合养宠、重视毛发清理且能接受手洗拖布的人。\n- **C3**：厂商说明支持自动洗拖布和自动集尘，基站较大，需检查安装位置和家具底部高度[E4]。有评价称基站占地方[E5]，也有评价称自动洗拖布省时间、适合大客厅[E6]。但价格超预算，不能推荐。\n\n局限：吸力数值不能单独代表实际清洁效果，评价为个人体验，样本少，不能推断好评率[E7]。",
+      "products": [
+        {
+          "mop": "旋转双拖布",
+          "sku": "SW-B2",
+          "dock": "自动集尘",
+          "name": "清禾 B2",
+          "tags": [
+            "养猫",
+            "毛发",
+            "省心"
+          ],
+          "price": 2499.0,
+          "stock": 12,
+          "source": "fixture://catalog/SW-B2",
+          "noise_db": 58,
+          "height_cm": 9.8,
+          "synthetic": true,
+          "suction_pa": 6000,
+          "description": "配备防缠绕滚刷与自动集尘，适合宠物家庭；拖布仍需手动清洗。",
+          "updated_at": "2026-12-24 12:53:04",
+          "over_budget": false,
+          "match_score": 0
+        },
+        {
+          "mop": "旋转双拖布",
+          "sku": "SW-C3",
+          "dock": "自动集尘和洗拖布",
+          "name": "清禾 C3",
+          "tags": [
+            "大户型",
+            "省心",
+            "安静"
+          ],
+          "price": 3299.0,
+          "stock": 8,
+          "source": "fixture://catalog/SW-C3",
+          "noise_db": 55,
+          "height_cm": 10.2,
+          "synthetic": true,
+          "suction_pa": 7000,
+          "description": "支持自动清洗拖布及自动集尘，基站体积较大；需检查安装位置与家具底部高度。",
+          "updated_at": "2026-12-24 12:53:04",
+          "over_budget": true,
+          "match_score": 0
+        }
+      ],
+      "evidence": [
+        {
+          "text": "清禾 B2：配备防缠绕滚刷与自动集尘，适合宠物家庭；拖布仍需手动清洗。 吸力6000Pa，标准模式实验条件噪声58dB；不同环境不可直接推断实际噪声。",
+          "source": "fixture://catalog/SW-B2",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-B2",
+          "kind": "manual",
+          "id": "SW-B2-manual",
+          "score": 0.372591495513916,
+          "citation": "E1"
+        },
+        {
+          "source": "fixture://reviews/SW-B2/1",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-B2",
+          "kind": "review",
+          "text": "清禾 B2，构造评价：集尘时声音较大，建议白天运行。",
+          "id": "SW-B2-review-1",
+          "score": 0.3907491862773895,
+          "citation": "E2"
+        },
+        {
+          "source": "fixture://reviews/SW-B2/2",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-B2",
+          "kind": "review",
+          "text": "清禾 B2，构造评价：不用每天倒尘盒了，但洗拖布还是费事。",
+          "id": "SW-B2-review-2",
+          "score": 0.3815513551235199,
+          "citation": "E3"
+        },
+        {
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-C3",
+          "kind": "manual",
+          "text": "清禾 C3：支持自动清洗拖布及自动集尘，基站体积较大；需检查安装位置与家具底部高度。 吸力7000Pa，标准模式实验条件噪声55dB；不同环境不可直接推断实际噪声。",
+          "source": "fixture://catalog/SW-C3",
+          "id": "SW-C3-manual",
+          "score": 0.4224439263343811,
+          "citation": "E4"
+        },
+        {
+          "kind": "review",
+          "text": "清禾 C3，构造评价：基站占地方，买前要量好尺寸。",
+          "source": "fixture://reviews/SW-C3/1",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-C3",
+          "id": "SW-C3-review-1",
+          "score": 0.46003100275993347,
+          "citation": "E5"
+        },
+        {
+          "kind": "review",
+          "text": "清禾 C3，构造评价：自动洗拖布省时间，大客厅用着方便。",
+          "source": "fixture://reviews/SW-C3/0",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "sku": "SW-C3",
+          "id": "SW-C3-review-0",
+          "score": 0.4067845046520233,
+          "citation": "E6"
+        },
+        {
+          "sku": "GLOBAL",
+          "kind": "guide",
+          "text": "选购扫地机器人应综合预算、宠物毛发、拖布维护、基站位置、家具高度。吸力数值不能单独代表实际清洁效果。评价是个人体验，少量样本不能推出好评率。",
+          "source": "fixture://guides/buying",
+          "updated_at": "2026-12-24",
+          "synthetic": true,
+          "id": "guide-01",
+          "score": 0.3281760513782501,
+          "citation": "E7"
+        }
+      ],
+      "budget": 3000.0,
+      "generation": "llm_and_evidence_template",
+      "synthetic": true,
+      "checked_at": "2026-12-24T12:53:39.540178+00:00"
+    },
+    {
+      "query": "自动集尘和自动洗拖布有什么区别",
+      "route": "faq",
+      "answer": "自动集尘处理尘盒里的垃圾；自动洗拖布清洗拖布。两者是不同功能，购买时分别核对商品参数。",
+      "products": [],
+      "evidence": [
+        {
+          "id": "faq-01",
+          "answer": "自动集尘处理尘盒里的垃圾；自动洗拖布清洗拖布。两者是不同功能，购买时分别核对商品参数。",
+          "source": "fixture://guides/functions",
+          "aliases": [
+            "自动洗拖布与自动集尘的区别是什么"
+          ],
+          "question": "自动集尘和自动洗拖布有什么区别"
+        }
+      ],
+      "synthetic": true
+    },
+    {
+      "query": "预算500元以内",
+      "route": "no_match",
+      "answer": "当前没有符合预算且有库存的商品。可以调整预算后重试。",
+      "products": [],
+      "evidence": [],
+      "synthetic": true
+    }
+  ]
+}

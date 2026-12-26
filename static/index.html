@@ -1,48 +1,20 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>传智教育EduRAG智慧问答系统</title>
-    <!-- 引入 marked.js 用于解析 Markdown -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <link rel="stylesheet" href="/static/chat.css">
-</head>
-<body>
-    <div class="app-shell">
-        <aside class="sidebar" aria-label="会话导航">
-            <a class="brand" href="/" aria-label="EduRAG 首页"><span class="brand-mark">E<span>✦</span></span><span>EduRAG<small>传智教育 · 智慧问答</small></span></a>
-            <button class="new-session-btn" id="newSessionBtn"><span aria-hidden="true">＋</span> 开启新会话 <span class="button-arrow" aria-hidden="true">↗</span></button>
-            <div class="history-heading"><span>历史会话</span><span class="eyebrow">YOUR SPACE</span></div>
-            <div id="historyStatus" role="status" aria-live="polite"></div>
-            <nav class="history-list" id="historyList" aria-label="历史会话"></nav>
-            <div class="sidebar-footer">
-                <div class="storage-note"><span class="status-dot"></span> 会话入口保存在本浏览器</div>
-                <p>每个会话保留最近 5 轮对话</p>
-                <div class="profile"><span class="profile-avatar">学</span><div>我的学习空间<small>让每一个问题，都更进一步</small></div></div>
-            </div>
-        </aside>
-        <main class="main-content">
-            <header class="workspace-header">
-                <div class="workspace-title"><span class="header-symbol" aria-hidden="true">✧</span><div>知识问答<span class="header-divider">/</span><span class="header-subtitle">与你一起探索答案</span></div></div>
-                <button class="clear-history-btn" id="clearHistoryBtn" title="清空当前会话内容">清空当前 <span aria-hidden="true">↺</span></button>
-            </header>
-            <div class="chat-history" id="chatHistory" aria-label="对话内容"></div>
-            <div class="composer-area">
-                <div class="chat-input-container">
-                    <div class="composer-toolbar"><div class="source-filter"><span aria-hidden="true">▦</span><label for="sourceFilter">学科</label><select id="sourceFilter"><option value="">全部学科</option></select></div><span class="composer-tag">探索 · 理解 · 实践</span></div>
-                    <div class="input-group">
-                        <textarea class="chat-input" id="chatInput" aria-label="输入问题" placeholder="把你的问题交给 EduRAG…" rows="2" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
-                        <button class="send-btn" id="sendBtn" aria-label="发送问题" title="发送问题（Enter）"><span aria-hidden="true">↑</span></button>
-                    </div>
-                </div>
-                <div class="composer-footnote"><span>Enter 发送 <span class="footnote-dot">·</span> Shift + Enter 换行</span><span>AI 回答仅供参考，请核实重要信息</span></div>
-                <div class="session-info" id="sessionInfo"></div>
-            </div>
-            <div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
-        </main>
-    </div>
-    <script src="/static/session-store.js" defer></script>
-    <script src="/static/chat.js" defer></script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>清选 · 电商导购与对比</title>
+<style>
+body{margin:0;background:#f3f5f2;color:#183529;font:16px/1.7 system-ui}main{max-width:1060px;margin:auto;padding:40px 24px}h1{font-size:38px;margin:6px 0}small{color:#64776a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:24px 0}.card,section{background:white;padding:22px;border:1px solid #dce4dc;border-radius:15px}label{display:block;cursor:pointer}input,textarea,button{font:inherit}input[type=number]{width:150px;padding:8px}textarea{box-sizing:border-box;width:100%;padding:14px;margin:14px 0;border:1px solid #b6cbb9;border-radius:9px}button{background:#205b42;color:white;border:0;border-radius:8px;padding:10px 22px;cursor:pointer}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.85 system-ui}details{margin-top:16px}#status{margin-left:15px}.badge{background:#eaf2e8;border-radius:5px;padding:3px 8px}footer{margin-top:25px;color:#64776a}
+</style>
+<main><small>SHOPPING RESEARCH ASSISTANT</small><h1>先选合适的，再看差在哪里。</h1>
+<p>智能导购 + 商品对比 · 扫地机器人演示</p><span class="badge">全部商品、报价与评价均为构造数据</span>
+<div class="grid" id="products"></div>
+<section><label>预算上限（元，可选） <input id="budget" type="number" min="1" placeholder="3000"></label>
+<small>不勾选商品时按需求推荐；勾选两至三款时逐项对比。预算及勾选会保留，支持继续提问。</small>
+<textarea id="query" rows="3" placeholder="预算3000元，家里养猫，希望少打理，推荐并比较一下">预算3000元，家里养猫，希望少打理</textarea>
+<button id="submit">帮我选一选</button><span id="status" role="status"></span>
+<pre id="answer" aria-live="polite"></pre><details><summary>检索证据与数据来源</summary><div id="evidence"></div></details></section>
+<footer>参数与库存查询 MySQL · 说明与评价检索 Milvus · 不以少量评价推断整体口碑</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+async function load(){try{const r=await fetch('/api/products');const ps=await r.json();if(!r.ok)throw Error(ps.detail);for(const p of ps){const label=document.createElement('label');label.className='card';const cb=document.createElement('input');cb.type='checkbox';cb.value=p.sku;label.append(cb,document.createTextNode(' '+p.name));const desc=document.createElement('div');desc.textContent=`¥${p.price} · 库存 ${p.stock} · ${p.dock}`;label.append(desc);$('products').append(label)}}catch(e){$('status').textContent=e.message}}
+$('submit').onclick=async()=>{const ids=[...document.querySelectorAll('input[type=checkbox]:checked')].map(e=>e.value);if(ids.length>3){$('status').textContent='最多选择三款商品';return}const query=$('query').value.trim();if(!query)return;$('submit').disabled=true;$('status').textContent='正在查询商品与检索证据，首次加载模型可能较慢…';$('answer').textContent='';$('evidence').replaceChildren();try{const r=await fetch('/api/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,product_ids:ids,budget:$('budget').value?Number($('budget').value):null})});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail));$('answer').textContent=d.answer;$('status').textContent=`路径：${d.route} · ${d.generation||'直接回答'}`;for(const e of d.evidence){const p=document.createElement('p');p.textContent=`[${e.citation||e.id}] ${e.text||e.answer} | ${e.source} | ${e.updated_at||'审核知识'}`;$('evidence').append(p)}}catch(e){$('status').textContent=e.message}finally{$('submit').disabled=false}};load();
+</script></html>

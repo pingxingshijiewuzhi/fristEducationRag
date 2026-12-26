@@ -43,3 +43,5 @@ rag_qa/core/tmp_trainer/
 
 # ===================== 临时文件 =====================
 _meta_tmp/
+tmp/
+output/
